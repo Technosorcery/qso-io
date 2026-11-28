@@ -6,6 +6,32 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 This project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0](https://github.com/Technosorcery/qso-io/compare/v0.3.0...v0.4.0) - 2026-11-28
+
+### Breaking changes
+
+Replace unmaintained Chrono with Jiff 1.0.3. The public date and time types
+change:
+
+- `Value::Date` contains `jiff::civil::Date` instead of `chrono::NaiveDate`.
+- `AdifTime::time()` returns `jiff::civil::Time` instead of `chrono::NaiveTime`.
+- `ArrlSection::from_date()` and `ArrlSection::deleted_date()` return
+  `Option<jiff::civil::Date>` instead of `Option<chrono::NaiveDate>`.
+
+Callers that name these Chrono types or use Chrono-specific methods must
+update to the Jiff types and APIs. For example, use
+`date.strftime("%Y%m%d")` instead of `date.format("%Y%m%d")`.
+
+ADIF date and time validation, error spans, and source precision are
+preserved. Minute-precision `HHMM` and second-precision `HHMMSS` remain
+distinct, including explicitly supplied zero seconds. Leap seconds remain
+invalid ADIF input.
+
+### Changes
+
+- Replace Chrono with Jiff for ADIF dates and times
+- Check dependency security, maintenance and licenses
+
 ## [0.3.0](https://github.com/Technosorcery/qso-io/compare/v0.2.0...v0.3.0) - 2026-11-21
 
 ### Changes
