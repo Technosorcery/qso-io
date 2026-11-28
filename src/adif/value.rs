@@ -1,9 +1,12 @@
 //! ADIF field-value representations and conversion failure categories.
+//!
+//! Calendar dates use Jiff's [`Date`], and clock components use [`Time`].
+//! [`AdifTime`] also retains whether the input supplied seconds.
 
 use std::borrow::Cow;
 
 use bigdecimal::{BigDecimal, num_bigint::BigInt};
-use chrono::{NaiveDate, NaiveTime};
+use jiff::civil::{Date, Time};
 use thiserror::Error;
 
 use super::number::{NumberFailure, parse_number};
@@ -26,7 +29,7 @@ pub enum Value<'a> {
     /// An exact ADIF decimal Number.
     Number(BigDecimal),
     /// A valid ADIF calendar date expressing a UTC date component.
-    Date(NaiveDate),
+    Date(Date),
     /// A UTC clock component with the supplied precision.
     Time(AdifTime),
     /// ADIF direction, degrees and exact decimal minutes.
@@ -36,13 +39,13 @@ pub enum Value<'a> {
 /// An ADIF clock value and whether the source supplied seconds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AdifTime {
-    pub(super) time: NaiveTime,
+    pub(super) time: Time,
     pub(super) precision: TimePrecision,
 }
 
 impl AdifTime {
     /// Returns the parsed clock value, with zero seconds for minute precision.
-    pub fn time(&self) -> NaiveTime {
+    pub fn time(&self) -> Time {
         self.time
     }
 

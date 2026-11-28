@@ -3,7 +3,7 @@
 use std::ops::Range;
 
 use bigdecimal::num_bigint::BigInt;
-use chrono::{Datelike, NaiveDate, NaiveTime, Timelike};
+use jiff::civil::{Date, Time};
 
 use crate::adif::value::{AdifLocation, AdifTime, Hemisphere, TimePrecision, ValueError};
 use crate::adif::{
@@ -156,10 +156,10 @@ pub(crate) fn integer(text: &str, positive: bool) -> Result<BigInt, ValueFailure
 
 /// Parses eight ASCII digits as a calendar date with a year of at least 1930.
 ///
-/// Chrono validates the calendar date. Calendar failures cover the complete
+/// Jiff validates the calendar date. Calendar failures cover the complete
 /// decoded text. Syntax failures locate invalid bytes or a length error;
 /// year failures cover the first four bytes.
-pub(crate) fn date(text: &str) -> Result<NaiveDate, ValueFailure> {
+pub(crate) fn date(text: &str) -> Result<Date, ValueFailure> {
     let raw = text.as_bytes();
     if let Some(index) = raw.iter().position(|byte| !byte.is_ascii_digit()) {
         return Err(ValueFailure {
@@ -176,7 +176,7 @@ pub(crate) fn date(text: &str) -> Result<NaiveDate, ValueFailure> {
         enumeration: None,
     })?;
 
-    let date = NaiveDate::parse_from_str(text, "%Y%m%d").map_err(|_| ValueFailure {
+    let date = Date::strptime("%Y%m%d", text).map_err(|_| ValueFailure {
         cause: ValueError::InvalidDate,
         span: 0..text.len(),
         numeric_cause: None,
@@ -196,7 +196,7 @@ pub(crate) fn date(text: &str) -> Result<NaiveDate, ValueFailure> {
 
 /// Parses ADIF HHMM or HHMMSS text, retaining its supplied precision.
 ///
-/// Chrono validates the clock. Clock and leap second failures cover the complete
+/// Jiff validates the clock. Clock and leap second failures cover the complete
 /// decoded text; syntax failures locate invalid bytes or a length error.
 pub(crate) fn time(text: &str) -> Result<AdifTime, ValueFailure> {
     let raw = text.as_bytes();
@@ -221,27 +221,21 @@ pub(crate) fn time(text: &str) -> Result<AdifTime, ValueFailure> {
     } else {
         TimePrecision::Second
     };
-    let time = match precision {
-        TimePrecision::Minute => NaiveTime::parse_from_str(text, "%H%M"),
-        TimePrecision::Second => NaiveTime::parse_from_str(text, "%H%M%S"),
-    }
-    .map_err(|_| ValueFailure {
+    // The ASCII digit and width checks above establish complete two-digit
+    // components. Construct the clock directly: Jiff's string parser clamps
+    // second 60 to 59, but ADIF requires rejecting it.
+    let hour = ((raw[0] - b'0') * 10 + raw[1] - b'0') as i8;
+    let minute = ((raw[2] - b'0') * 10 + raw[3] - b'0') as i8;
+    let second = match precision {
+        TimePrecision::Minute => 0,
+        TimePrecision::Second => ((raw[4] - b'0') * 10 + raw[5] - b'0') as i8,
+    };
+    let time = Time::new(hour, minute, second, 0).map_err(|_| ValueFailure {
         cause: ValueError::InvalidTime,
         span: 0..text.len(),
         numeric_cause: None,
         enumeration: None,
     })?;
-
-    // Chrono represents second 60 with at least one billion nanoseconds.
-    // ADIF limits seconds to 00 through 59.
-    if time.nanosecond() >= 1_000_000_000 {
-        return Err(ValueFailure {
-            cause: ValueError::InvalidTime,
-            span: 0..text.len(),
-            numeric_cause: None,
-            enumeration: None,
-        });
-    }
 
     Ok(AdifTime { time, precision })
 }
