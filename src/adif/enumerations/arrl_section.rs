@@ -2,7 +2,7 @@
 
 use strum::{EnumIter, EnumString, IntoStaticStr};
 
-use chrono::NaiveDate;
+use jiff::civil::{Date, date};
 
 /// An ARRL section used in contest exchanges and award records.
 ///
@@ -416,22 +416,22 @@ impl ArrlSection {
     }
 
     /// Returns ADIF's From Date, or None when the table leaves it unspecified.
-    pub fn from_date(self) -> Option<NaiveDate> {
+    pub fn from_date(self) -> Option<Date> {
         match self {
-            Self::GH | Self::NB | Self::NS | Self::TER => NaiveDate::from_ymd_opt(2023, 1, 1),
-            Self::GTA | Self::ONE | Self::ONN | Self::ONS => NaiveDate::from_ymd_opt(2012, 9, 1),
-            Self::NT => NaiveDate::from_ymd_opt(2003, 11, 1),
-            Self::PE => NaiveDate::from_ymd_opt(2020, 4, 1),
+            Self::GH | Self::NB | Self::NS | Self::TER => Some(const { date(2023, 1, 1) }),
+            Self::GTA | Self::ONE | Self::ONN | Self::ONS => Some(const { date(2012, 9, 1) }),
+            Self::NT => Some(const { date(2003, 11, 1) }),
+            Self::PE => Some(const { date(2020, 4, 1) }),
             _ => None,
         }
     }
 
     /// Returns ADIF's Deleted Date, or None when the table leaves it unspecified.
-    pub fn deleted_date(self) -> Option<NaiveDate> {
+    pub fn deleted_date(self) -> Option<Date> {
         match self {
-            Self::GTA | Self::MAR | Self::NT => NaiveDate::from_ymd_opt(2023, 1, 1),
-            Self::NWT => NaiveDate::from_ymd_opt(2003, 11, 1),
-            Self::ON => NaiveDate::from_ymd_opt(2012, 9, 1),
+            Self::GTA | Self::MAR | Self::NT => Some(const { date(2023, 1, 1) }),
+            Self::NWT => Some(const { date(2003, 11, 1) }),
+            Self::ON => Some(const { date(2012, 9, 1) }),
             _ => None,
         }
     }

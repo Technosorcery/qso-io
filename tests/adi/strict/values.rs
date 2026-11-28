@@ -171,7 +171,7 @@ fn dates_enforce_adif_syntax_years_and_calendar_validity() {
                 named(&rec, "X").value()
             );
         };
-        assert_eq!(d.format("%Y%m%d").to_string(), text);
+        assert_eq!(d.strftime("%Y%m%d").to_string(), text);
     }
     for (text, span) in [
         ("19291231", 0..4),
