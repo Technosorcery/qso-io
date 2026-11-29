@@ -69,10 +69,32 @@ jobs:
         # Only maintenance is downgraded; vulnerability/operational errors fail.
         continue-on-error: true
         run: |
+          scan_status=0
           cargo deny --locked --all-features --format json check \
             --metadata-path "$RUNNER_TEMP/head-metadata.json" \
             --disable-fetch -W unmaintained --audit-compatible-output advisories \
-            > "$RUNNER_TEMP/advisories.json"
+            > "$RUNNER_TEMP/advisories.json" 2> "$RUNNER_TEMP/advisory-diagnostics.jsonl" || scan_status=$?
+          cat "$RUNNER_TEMP/advisory-diagnostics.jsonl" >&2
+          exit "$scan_status"
+      - name: Report blocking advisory diagnostics
+        if: ${{ !cancelled() && steps.advisories.outcome == 'failure' }}
+        run: |
+          diagnostics=$(jq -Rr '
+            fromjson? | objects | .fields |
+            select(.severity == "error" or .level == "ERROR") |
+            [(.graphs[0].Krate | select(. != null) | "\(.name) \(.version)"),
+             .advisory.id, .message] | map(select(. != null)) | join(" — ") |
+            select(length > 0) | gsub("[\r\n]+"; " ")
+          ' "$RUNNER_TEMP/advisory-diagnostics.jsonl") || diagnostics=''
+          if [[ -z "$diagnostics" ]]; then
+            diagnostics='cargo-deny failed without a structured error. Open the Scan advisories with maintenance warnings step for details.'
+          fi
+          printf '### Dependency advisory check failed\n\n' >> "$GITHUB_STEP_SUMMARY"
+          while IFS= read -r diagnostic; do
+            printf '::error title=cargo-deny advisory check::%s\n' "${diagnostic//%/%25}"
+            escaped=$(jq -nr --arg text "$diagnostic" '$text | @html')
+            printf -- '- %s\n' "$escaped" >> "$GITHUB_STEP_SUMMARY"
+          done <<< "$diagnostics"
       - name: Apply direct-dependency maintenance policy
         id: maintenance
         if: ${{ !cancelled() && steps.advisories.outcome != 'skipped' }}
