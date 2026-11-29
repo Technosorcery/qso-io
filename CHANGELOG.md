@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 This project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.1](https://github.com/Technosorcery/qso-io/compare/v0.4.0...v0.4.1) - 2026-11-29
+
+### Changes
+
+- Surface blocking cargo-deny advisories in Actions
+
 ## [0.4.0](https://github.com/Technosorcery/qso-io/compare/v0.3.0...v0.4.0) - 2026-11-28
 
 ### Breaking changes
